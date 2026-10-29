@@ -18,6 +18,7 @@ public class HapticManager : MonoBehaviour
     [Header("振動パターン一覧")]
     [SerializeField] private HapticPattern[] hapticPatterns;
 
+    // 振動（HapticClip）を実際に再生するためのオブジェクト
     private HapticClipPlayer player;
 
     // 名前から振動パターンを検索
@@ -79,9 +80,9 @@ public class HapticManager : MonoBehaviour
         PlayClip(defaultClip);
     }
 
+    // リソースの解放
     private void OnDestroy()
     {
-        player?.Dispose();
-        player = null;
+    player?.Dispose();
     }
 }
