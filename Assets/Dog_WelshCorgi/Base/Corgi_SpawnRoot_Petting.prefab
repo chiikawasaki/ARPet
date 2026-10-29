@@ -575,6 +575,8 @@ GameObject:
   - component: {fileID: 1531940704701959199}
   - component: {fileID: 3481188812295706499}
   - component: {fileID: 6172022195390880311}
+  - component: {fileID: 1205031022271903705}
+  - component: {fileID: 233046951757269340}
   m_Layer: 7
   m_Name: WelshCorgi
   m_TagString: Untagged
@@ -707,10 +709,52 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61285023ddee4471ca11f9cf9555b216, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  clip: {fileID: 2460798210113038985, guid: 3f2a0608cb9874e8fbf58979a318594f, type: 3}
   headCollider: {fileID: 1677243859885152502}
   PetStartDelay: 0.5
   PetEndDelay: 1
+  vibrationAPIClient: {fileID: 233046951757269340}
+  hapticManager: {fileID: 1205031022271903705}
+--- !u!114 &1205031022271903705
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3141260246325462271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c5a27fc70dd7400aa9dbf314a9e53bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  defaultClip: {fileID: 2460798210113038985, guid: 3f2a0608cb9874e8fbf58979a318594f, type: 3}
+  hapticPatterns:
+  - patternName: heartbeat_fast
+    clip: {fileID: 2460798210113038985, guid: 34d1422933d7044d2b74e2629e63ebea, type: 3}
+  - patternName: heartbeat_slow
+    clip: {fileID: 2460798210113038985, guid: 58e4c0293c13f48f381c605a60c689c0, type: 3}
+  - patternName: breathing_slow
+    clip: {fileID: 2460798210113038985, guid: 8f2b0b2b8ca3d469fa1df8f8562ca183, type: 3}
+  - patternName: breathing_normal
+    clip: {fileID: 2460798210113038985, guid: c61aa34a2b48741ce84356b7393c698b, type: 3}
+  - patternName: breathing_fast
+    clip: {fileID: 2460798210113038985, guid: c3e2fd900b6804157956b0b14c0a6660, type: 3}
+  - patternName: stroke
+    clip: {fileID: 2460798210113038985, guid: 3f2a0608cb9874e8fbf58979a318594f, type: 3}
+--- !u!114 &233046951757269340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3141260246325462271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a362209f5507b4ed08856b5f7382d2cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  useAI: 1
+  vibrationApiUrl: http://localhost:8000/pet/vibration
+  petId: 7e6c3bc4-c2bc-4a56-85a8-46cbcdd8acb2
 --- !u!1 &3182816445077644002
 GameObject:
   m_ObjectHideFlags: 0
