@@ -1,6 +1,8 @@
 using UnityEngine;
 using Oculus.Haptics;
 
+// 頭を撫でると犬が反応する処理
+
 public class HeadPetting : MonoBehaviour
 {
     // 触ってるかどうかのフラグ
@@ -30,6 +32,8 @@ public class HeadPetting : MonoBehaviour
 
     private Transform left;
     private Transform right;
+
+    private string touchHand = "";
 
     void Start()
     {
@@ -74,7 +78,16 @@ public class HeadPetting : MonoBehaviour
         if (IsHandObject(other.gameObject) && !_isTouching)
         {
             _isTouching = true;
-            Debug.Log("🖐️ 手がコーギーの頭に触れました（コライダー判定）");
+
+            Debug.Log("🖐️ [MyLog]手がコーギーの頭に触れました（コライダー判定）");
+            if (other.transform.IsChildOf(left.transform))
+            {
+                touchHand = "left";
+            }
+            else if (other.transform.IsChildOf(right.transform))
+            {
+                touchHand = "right";
+            }
             OnTouchStart();
         }
     }
@@ -85,6 +98,7 @@ public class HeadPetting : MonoBehaviour
         {
             _isTouching = false;
             Debug.Log("🖐️ 手がコーギーから離れました（コライダー判定）");
+            touchHand = "";
             OnTouchEnd();
         }
     }
@@ -169,7 +183,7 @@ public class HeadPetting : MonoBehaviour
             else if(vibrationAPIClient == null || !vibrationAPIClient.useAI)
             {
                 Debug.LogError("VibrationAPIClientが設定されていません");
-                hapticManager.PlayDefault();
+                hapticManager.PlayDefault(touchHand);
             }
             else
             {
@@ -183,14 +197,15 @@ public class HeadPetting : MonoBehaviour
                         hapticManager.PlayPattern(
                             response != null
                             ? response.vibration_pattern
-                            : null
+                            : null,
+                            touchHand
                         );
                     },
                     onError: error => {
                         Debug.Log("振動受信に失敗しました: " + error);
                         if (!_isTouching || !_isPatting)
                             return;
-                            hapticManager.PlayDefault();
+                            hapticManager.PlayDefault(touchHand);
                     }
                 ));
             }

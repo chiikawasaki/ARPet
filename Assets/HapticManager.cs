@@ -43,7 +43,7 @@ public class HapticManager : MonoBehaviour
     }
 
     // HapticClipを再生
-    public void PlayClip(HapticClip selectedClip)
+    public void PlayClip(HapticClip selectedClip, string touchHand)
     {
         // 見つからなければデフォルトを使用
         if (selectedClip == null)
@@ -64,20 +64,31 @@ public class HapticManager : MonoBehaviour
             player.clip = selectedClip;
         }
 
-        player.Play(Controller.Both);
+        if (touchHand == "left")
+        {
+            player.Play(Controller.Left);
+        }
+        else if (touchHand == "right")
+        {
+            player.Play(Controller.Right);
+        }
+        else
+        {
+            player.Play(Controller.Both);
+        }
     }
 
     // パターン名を指定して再生
-    public void PlayPattern(string patternName)
+    public void PlayPattern(string patternName, string touchHand)
     {
         HapticClip selectedClip = FindClip(patternName);
-        PlayClip(selectedClip);
+        PlayClip(selectedClip, touchHand);
     }
 
     // デフォルト振動を再生
-    public void PlayDefault()
+    public void PlayDefault(string touchHand)
     {
-        PlayClip(defaultClip);
+        PlayClip(defaultClip, touchHand);
     }
 
     // リソースの解放
