@@ -83,6 +83,6 @@ public class HapticManager : MonoBehaviour
     // リソースの解放
     private void OnDestroy()
     {
-    player?.Dispose();
+        player?.Dispose();
     }
 }

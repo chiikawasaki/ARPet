@@ -44,8 +44,6 @@ public class HeadPetting : MonoBehaviour
 
         _animator = GetComponent<Animator>();
 
-        Debug.Log("🐕 HeadPetting初期化完了（犬側）");
-
         // 犬が生成されたときに一度だけ探す。手のオブジェクトを取得
         GameObject leftObject = GameObject.Find("LeftInteractions");
         GameObject rightObject = GameObject.Find("RightInteractions");
@@ -159,7 +157,7 @@ public class HeadPetting : MonoBehaviour
                 GameManager.Instance.intimacy += 0.01f;
                 GameManager.Instance.intimacy = Mathf.Clamp01(GameManager.Instance.intimacy);
                 // F2 => 小数点2桁まで表示
-                Debug.Log($"🐕 撫でてもらって親密度UP！ 現在の親密度: {GameManager.Instance.intimacy:F2}");
+                Debug.Log($"撫でてもらって親密度UP 現在の親密度: {GameManager.Instance.intimacy:F2}");
             }
             if (_animator != null)
             {
