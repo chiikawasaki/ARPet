@@ -1,12 +1,16 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Oculus.Haptics;
 
 // 頭を撫でると犬が反応する処理
+// パラメータをDBに管理させているので、タイミングのいいところでローカルに持ってくるとか記録する必要がある
 
 public class HeadPetting : MonoBehaviour
 {
     // 触ってるかどうかのフラグ
     private bool _isTouching = false;
+    // 今ヘッドに触れている手のコライダー。1つでも残っていれば撫で継続
+    private readonly HashSet<Collider> _touchingColliders = new HashSet<Collider>();
     // 撫でてるかどうかのフラグ
     private bool _isPatting = false;
     // アニメーター
@@ -75,32 +79,43 @@ public class HeadPetting : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         // 手かどうかをチェック（LeftInteractionsの子オブジェクトかどうか）
-        if (IsHandObject(other.gameObject) && !_isTouching)
-        {
-            _isTouching = true;
+        if (!IsHandObject(other.gameObject))
+            return;
 
-            Debug.Log("🖐️ [MyLog]手がコーギーの頭に触れました（コライダー判定）");
-            if (other.transform.IsChildOf(left.transform))
-            {
-                touchHand = "left";
-            }
-            else if (other.transform.IsChildOf(right.transform))
-            {
-                touchHand = "right";
-            }
-            OnTouchStart();
-        }
+        // すでに登録されていたら何もしない
+        if (_touchingColliders.Contains(other))
+            return;
+
+        // 登録されていなければ追加する
+        _touchingColliders.Add(other);
+
+        UpdateTouchHand();
+
+        // 最初の1つが入ったときだけ撫で開始
+        if (_touchingColliders.Count != 1)
+            return;
+
+        _isTouching = true;
+        Debug.Log("🖐️ [MyLog]手がコーギーの頭に触れました（コライダー判定）");
+        OnTouchStart();
     }
 
     void OnTriggerExit(Collider other)
     {
-        if (IsHandObject(other.gameObject) && _isTouching)
+        if (!_touchingColliders.Remove(other))
+            return;
+
+        // 他の手コライダーが残っていれば、まだ撫でている
+        if (_touchingColliders.Count > 0)
         {
-            _isTouching = false;
-            Debug.Log("🖐️ 手がコーギーから離れました（コライダー判定）");
-            touchHand = "";
-            OnTouchEnd();
+            UpdateTouchHand();
+            return;
         }
+
+        _isTouching = false;
+        touchHand = "";
+        Debug.Log("🖐️ 手がコーギーから離れました（コライダー判定）");
+        OnTouchEnd();
     }
 
    // objが手（コントローラ）の子オブジェクトかどうかをチェックする関数
@@ -120,10 +135,33 @@ public class HeadPetting : MonoBehaviour
     return false;
    }
 
+    // 残っているコライダーから、どちらの手で触れているかを決める
+    private void UpdateTouchHand()
+    {
+        bool hasLeft = false;
+        bool hasRight = false;
+
+        foreach (var col in _touchingColliders)
+        {
+            if (col == null)
+                continue;
+
+            if (left != null && col.transform.IsChildOf(left))
+                hasLeft = true;
+            else if (right != null && col.transform.IsChildOf(right))
+                hasRight = true;
+        }
+
+        if (hasLeft && !hasRight)
+            touchHand = "left";
+        else if (hasRight && !hasLeft)
+            touchHand = "right";
+        else
+            touchHand = "";
+    }
+
     private void OnTouchStart()
     {
-        Debug.Log("撫で動作開始 - 0.5秒待機中...");
-        
         // 既存の終了遅延があれば停止
         // 撫でている途中に前の記録で離れたとされないようにする
         if (_endDelayCoroutine != null)
@@ -131,11 +169,18 @@ public class HeadPetting : MonoBehaviour
             StopCoroutine(_endDelayCoroutine);
             _endDelayCoroutine = null;
         }
-        
+
+        // すでに撫で開始済みなら、離れた判定を取り消すだけにする
+        // 触り直すたびに振動APIへリクエストしない
+        if (_isPatting)
+            return;
+
+        Debug.Log("撫で動作開始 - 0.5秒待機中...");
+
         // 0.5秒遅延でアニメーション開始
         if (_startDelayCoroutine != null)
             StopCoroutine(_startDelayCoroutine);
-            
+
         _startDelayCoroutine = StartCoroutine(StartPetAnimation());
     }
 
@@ -164,15 +209,11 @@ public class HeadPetting : MonoBehaviour
         
         // 0.5秒後、まだ触れていたらアニメーション開始
         if (_isTouching)
-        {   
-            // 親密度を上げる
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.intimacy += 0.01f;
-                GameManager.Instance.intimacy = Mathf.Clamp01(GameManager.Instance.intimacy);
-                // F2 => 小数点2桁まで表示
-                Debug.Log($"撫でてもらって親密度UP 現在の親密度: {GameManager.Instance.intimacy:F2}");
-            }
+        {
+            // リクエストより先に立てて、この撫でセッション中の再送を止める
+            _isPatting = true;
+            _pettingStartTime = Time.time;
+
             if (_animator != null)
             {
                 _animator.SetTrigger("PatHeadTrigger");
@@ -209,8 +250,6 @@ public class HeadPetting : MonoBehaviour
                     }
                 ));
             }
-            _isPatting = true;
-            _pettingStartTime = Time.time;
         }
         // 開始待機コルーチンが終了したことを表す
         _startDelayCoroutine = null;
