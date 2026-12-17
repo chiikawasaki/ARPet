@@ -754,7 +754,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   useAI: 1
   vibrationApiUrl: http://localhost:8000/pet/vibration
-  petId: 7e6c3bc4-c2bc-4a56-85a8-46cbcdd8acb2
+  petId: d0712b22-4d03-4640-9538-6e51a4b40bde
 --- !u!1 &3182816445077644002
 GameObject:
   m_ObjectHideFlags: 0
