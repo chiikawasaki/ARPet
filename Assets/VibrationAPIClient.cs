@@ -33,7 +33,7 @@ public class VibrationAPIClient : MonoBehaviour
     }
 
     // コールバック関数を引数にもつエミュレーター
-    public IEnumerator RequestAndPlayVibration(
+    public virtual IEnumerator RequestAndPlayVibration(
         Action<VibrationResponse> onSuccess,
         Action<string> onError
     )
