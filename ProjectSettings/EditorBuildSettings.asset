@@ -5,30 +5,33 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Intaraction.unity
     guid: beb3783b94d1b43e4a8924a890a1fa19
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Home.unity
     guid: aad71d8af3c1f4c7e9862812f1a8fc4d
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Traning.unity
     guid: 1a532d3d5b8ee4fc69d22cbbd0a011d2
-  - enabled: 1
+  - enabled: 0
     path: "Assets/Samples/Meta XR Interaction \u200BSDK/77.0.0/Example Scenes/UISetExamples.unity"
     guid: 07e3686372a704147b219707ee3c6f62
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
+  - enabled: 0
     path: "Assets/Samples/Meta XR Interaction \u200BSDK/77.0.0/Example Scenes/HandGrabExamples.unity"
     guid: 39ae0e546b9edc0408d3b11c6a7c2814
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Play.unity
     guid: a35e597cc180d429aba2f9d1c81b5822
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/petting.unity
     guid: f005f709dd60f4e61b8fb06925e29e30
+  - enabled: 1
+    path: Assets/Scenes/HapticExperiment.unity
+    guid: 4d0ef424af01b4af589ae79494adb2e9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: ff0627abff552492999eda753ad7e549, type: 2}
