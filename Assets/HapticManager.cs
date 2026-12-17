@@ -18,8 +18,9 @@ public class HapticManager : MonoBehaviour
     [Header("振動パターン一覧")]
     [SerializeField] private HapticPattern[] hapticPatterns;
 
-    // 振動（HapticClip）を実際に再生するためのオブジェクト
-    private HapticClipPlayer player;
+    // 片手の再生・停止がもう片方に影響しないように分ける
+    private HapticClipPlayer leftPlayer;
+    private HapticClipPlayer rightPlayer;
 
     // 名前から振動パターンを検索
     public HapticClip FindClip(string patternName)
@@ -42,58 +43,50 @@ public class HapticManager : MonoBehaviour
         return null;
     }
 
-    // HapticClipを再生
-    public void PlayClip(HapticClip selectedClip, string touchHand)
+    // AIを使わない場合や、指定されたパターンがない場合はデフォルトを使う
+    public HapticClip GetClipOrDefault(string patternName)
     {
-        // 見つからなければデフォルトを使用
+        HapticClip selectedClip = FindClip(patternName);
         if (selectedClip == null)
             selectedClip = defaultClip;
 
         if (selectedClip == null)
-        {
             Debug.LogWarning("再生可能な振動がありません");
-            return;
-        }
 
+        return selectedClip;
+    }
+
+    public virtual void PlayClip(HapticClip clip, Controller hand)
+    {
+        if (hand == Controller.Left || hand == Controller.Both)
+            PlayLoop(ref leftPlayer, clip, Controller.Left);
+        if (hand == Controller.Right || hand == Controller.Both)
+            PlayLoop(ref rightPlayer, clip, Controller.Right);
+    }
+
+    private void PlayLoop(ref HapticClipPlayer player, HapticClip clip, Controller hand)
+    {
         if (player == null)
-        {
-            player = new HapticClipPlayer(selectedClip);
-        }
+            player = new HapticClipPlayer(clip);
         else
-        {
-            player.clip = selectedClip;
-        }
+            player.clip = clip;
 
-        if (touchHand == "left")
-        {
-            player.Play(Controller.Left);
-        }
-        else if (touchHand == "right")
-        {
-            player.Play(Controller.Right);
-        }
-        else
-        {
-            player.Play(Controller.Both);
-        }
+        player.isLooping = true;
+        player.Play(hand);
     }
 
-    // パターン名を指定して再生
-    public void PlayPattern(string patternName, string touchHand)
+    public virtual void Stop(Controller hand)
     {
-        HapticClip selectedClip = FindClip(patternName);
-        PlayClip(selectedClip, touchHand);
-    }
-
-    // デフォルト振動を再生
-    public void PlayDefault(string touchHand)
-    {
-        PlayClip(defaultClip, touchHand);
+        if (hand == Controller.Left || hand == Controller.Both)
+            leftPlayer?.Stop();
+        if (hand == Controller.Right || hand == Controller.Both)
+            rightPlayer?.Stop();
     }
 
     // リソースの解放
     private void OnDestroy()
     {
-        player?.Dispose();
+        leftPlayer?.Dispose();
+        rightPlayer?.Dispose();
     }
 }

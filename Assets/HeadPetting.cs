@@ -7,10 +7,11 @@ using Oculus.Haptics;
 
 public class HeadPetting : MonoBehaviour
 {
-    // 触ってるかどうかのフラグ
-    private bool _isTouching = false;
-    // 今ヘッドに触れている手のコライダー。1つでも残っていれば撫で継続
-    private readonly HashSet<Collider> _touchingColliders = new HashSet<Collider>();
+    // 指などのコライダーが1つでも残っていれば、その手はまだ触れている
+    // 
+    private readonly HashSet<Collider> _leftColliders = new HashSet<Collider>();
+    private readonly HashSet<Collider> _rightColliders = new HashSet<Collider>();
+    private bool IsTouching => _leftColliders.Count > 0 || _rightColliders.Count > 0;
     // 撫でてるかどうかのフラグ
     private bool _isPatting = false;
     // アニメーター
@@ -37,7 +38,9 @@ public class HeadPetting : MonoBehaviour
     private Transform left;
     private Transform right;
 
-    private string touchHand = "";
+    // 撫で始めに選んだ振動を、途中から触れた手にも使う
+    private HapticClip _currentClip;
+    private Coroutine _vibrationRequest;
 
     void Start()
     {
@@ -78,86 +81,75 @@ public class HeadPetting : MonoBehaviour
     //トリガーコライダーに何かが侵入した時に発火するUnityの組み込み関数
     void OnTriggerEnter(Collider other)
     {
-        // 手かどうかをチェック（LeftInteractionsの子オブジェクトかどうか）
-        if (!IsHandObject(other.gameObject))
+        if (!isActiveAndEnabled)
             return;
 
-        // すでに登録されていたら何もしない
-        if (_touchingColliders.Contains(other))
+        if (left != null && other.transform.IsChildOf(left))
+            OnHandEnter(other, _leftColliders, Controller.Left);
+        else if (right != null && other.transform.IsChildOf(right))
+            OnHandEnter(other, _rightColliders, Controller.Right);
+    }
+
+    private void OnHandEnter(Collider other, HashSet<Collider> colliders, Controller hand)
+    {
+        bool wasTouching = IsTouching;
+        // 同じ手の指が増えても、振動を先頭から再生し直さない
+        if (!colliders.Add(other) || colliders.Count > 1)
             return;
 
-        // 登録されていなければ追加する
-        _touchingColliders.Add(other);
+        if (!wasTouching)
+            OnTouchStart();
 
-        UpdateTouchHand();
-
-        // 最初の1つが入ったときだけ撫で開始
-        if (_touchingColliders.Count != 1)
-            return;
-
-        _isTouching = true;
-        Debug.Log("🖐️ [MyLog]手がコーギーの頭に触れました（コライダー判定）");
-        OnTouchStart();
+        // 途中参加、または終了待ちの間に触れ直した場合
+        if (_currentClip != null)
+            hapticManager.PlayClip(_currentClip, hand);
     }
 
     void OnTriggerExit(Collider other)
     {
-        if (!_touchingColliders.Remove(other))
-            return;
-
-        // 他の手コライダーが残っていれば、まだ撫でている
-        if (_touchingColliders.Count > 0)
-        {
-            UpdateTouchHand();
-            return;
-        }
-
-        _isTouching = false;
-        touchHand = "";
-        Debug.Log("🖐️ 手がコーギーから離れました（コライダー判定）");
-        OnTouchEnd();
+        if (_leftColliders.Remove(other) && _leftColliders.Count == 0)
+            OnHandExit(Controller.Left);
+        else if (_rightColliders.Remove(other) && _rightColliders.Count == 0)
+            OnHandExit(Controller.Right);
     }
 
-   // objが手（コントローラ）の子オブジェクトかどうかをチェックする関数
-   private bool IsHandObject(GameObject obj)
-   {
-       // 左の子オブジェクトかチェック
-       if (left != null && obj.transform.IsChildOf(left.transform))
-       {
-           return true;
-       }
-
-       // 右の子オブジェクトかチェック
-       if (right != null && obj.transform.IsChildOf(right.transform))
-       {
-          return true;
-       }
-    return false;
-   }
-
-    // 残っているコライダーから、どちらの手で触れているかを決める
-    private void UpdateTouchHand()
+    // コライダーが無効化・破棄されると OnTriggerExit が来ないことがある
+    void FixedUpdate()
     {
-        bool hasLeft = false;
-        bool hasRight = false;
+        if (!IsTouching)
+            return;
 
-        foreach (var col in _touchingColliders)
-        {
-            if (col == null)
-                continue;
+        RemoveInactiveColliders(_leftColliders, Controller.Left);
+        RemoveInactiveColliders(_rightColliders, Controller.Right);
+    }
 
-            if (left != null && col.transform.IsChildOf(left))
-                hasLeft = true;
-            else if (right != null && col.transform.IsChildOf(right))
-                hasRight = true;
-        }
+    private void RemoveInactiveColliders(HashSet<Collider> colliders, Controller hand)
+    {
+        if (colliders.Count == 0)
+            return;
 
-        if (hasLeft && !hasRight)
-            touchHand = "left";
-        else if (hasRight && !hasLeft)
-            touchHand = "right";
+        if (IsInactive(headCollider))
+            colliders.Clear();
         else
-            touchHand = "";
+            colliders.RemoveWhere(col => IsInactive(col));
+
+        if (colliders.Count == 0)
+            OnHandExit(hand);
+    }
+
+    private static bool IsInactive(Collider col)
+    {
+        return col == null || !col.enabled || !col.gameObject.activeInHierarchy;
+    }
+
+    private void OnHandExit(Controller hand)
+    {
+        // 振動はすぐ止める。犬の終了判定は両手が離れてから
+        if (hapticManager != null)
+            hapticManager.Stop(hand);
+
+        if (!IsTouching)
+            OnTouchEnd();
     }
 
     private void OnTouchStart()
@@ -208,7 +200,7 @@ public class HeadPetting : MonoBehaviour
         yield return new WaitForSeconds(PetStartDelay);
         
         // 0.5秒後、まだ触れていたらアニメーション開始
-        if (_isTouching)
+        if (IsTouching)
         {
             // リクエストより先に立てて、この撫でセッション中の再送を止める
             _isPatting = true;
@@ -218,41 +210,42 @@ public class HeadPetting : MonoBehaviour
             {
                 _animator.SetTrigger("PatHeadTrigger");
             }
-            if (hapticManager == null){
+            if (hapticManager == null)
+            {
                 Debug.LogError("HapticManagerが設定されていません");
             }
-            else if(vibrationAPIClient == null || !vibrationAPIClient.useAI)
+            else if (vibrationAPIClient == null || !vibrationAPIClient.useAI)
             {
-                Debug.LogError("VibrationAPIClientが設定されていません");
-                hapticManager.PlayDefault(touchHand);
+                StartVibration(null);
             }
             else
             {
-                // 振動APIを呼び出し、振動を再生
-                StartCoroutine(vibrationAPIClient.RequestAndPlayVibration(
-                    onSuccess: response => {
-                        // 既に撫で終わっていたら再生しない
-                        if (!_isTouching || !_isPatting)
-                            return;
-
-                        hapticManager.PlayPattern(
-                            response != null
-                            ? response.vibration_pattern
-                            : null,
-                            touchHand
-                        );
-                    },
+                _vibrationRequest = StartCoroutine(vibrationAPIClient.RequestAndPlayVibration(
+                    onSuccess: response => StartVibration(response?.vibration_pattern),
                     onError: error => {
                         Debug.Log("振動受信に失敗しました: " + error);
-                        if (!_isTouching || !_isPatting)
-                            return;
-                            hapticManager.PlayDefault(touchHand);
+                        StartVibration(null);
                     }
                 ));
             }
         }
         // 開始待機コルーチンが終了したことを表す
         _startDelayCoroutine = null;
+    }
+
+    private void StartVibration(string patternName)
+    {
+        _vibrationRequest = null;
+        // 両手が一時的に離れていても、終了待ちの間はクリップを保持する
+        _currentClip = hapticManager.GetClipOrDefault(patternName);
+        if (_currentClip == null)
+            return;
+
+        // APIの応答を待つ間に、触れている手が変わることがある
+        if (_leftColliders.Count > 0)
+            hapticManager.PlayClip(_currentClip, Controller.Left);
+        if (_rightColliders.Count > 0)
+            hapticManager.PlayClip(_currentClip, Controller.Right);
     }
     
     // 撫で終わりの処理
@@ -261,7 +254,7 @@ public class HeadPetting : MonoBehaviour
         yield return new WaitForSeconds(PetEndDelay);
         
         // 1秒後、まだ離れたままなら終了処理
-        if (!_isTouching)
+        if (!IsTouching)
         {
             // 撫でていた時間を計算
             float pettingDuration = 0f;
@@ -272,7 +265,7 @@ public class HeadPetting : MonoBehaviour
             
             Debug.Log("🐕 1秒経過！撫で終了処理開始");
             Debug.Log($"🐕 撫でていた時間: {pettingDuration:F2}秒");
-            _isPatting = false;
+            ResetPetting();
              
             // Breathingアニメーション再生
             if (_animator != null)
@@ -294,5 +287,29 @@ public class HeadPetting : MonoBehaviour
         }
         
         _endDelayCoroutine = null;
+    }
+
+    private void ResetPetting()
+    {
+        // 前の撫で動作の応答が、次の振動を上書きしないようにする
+        if (_vibrationRequest != null)
+        {
+            StopCoroutine(_vibrationRequest);
+            _vibrationRequest = null;
+        }
+        _currentClip = null;
+        _isPatting = false;
+    }
+
+    private void OnDisable()
+    {
+        ResetPetting();
+        StopAllCoroutines();
+        _startDelayCoroutine = null;
+        _endDelayCoroutine = null;
+        _leftColliders.Clear();
+        _rightColliders.Clear();
+        if (hapticManager != null)
+            hapticManager.Stop(Controller.Both);
     }
 }
