@@ -51,13 +51,13 @@ public class HeadPettingTests
     private Collider left;
     private Collider right;
     private ContactDetector contactDetector;
+    private PettingDetector pettingDetector;
+    private bool Patting;
 
     private static FieldInfo Field(Type type, string name)
     {
         return type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
     }
-
-    private bool Patting => (bool)Field(typeof(HeadPetting), "_isPatting").GetValue(headPetting);
 
     private Collider Finger(string name, Transform parent)
     {
@@ -88,9 +88,15 @@ public class HeadPettingTests
         contactDetector = head.AddComponent<ContactDetector>();
         Field(typeof(ContactDetector), "targetCollider").SetValue(contactDetector, headCollider);
         headPetting = root.AddComponent<HeadPetting>();
+        pettingDetector = head.AddComponent<PettingDetector>();
+        Field(typeof(PettingDetector), "contactDetector").SetValue(pettingDetector, contactDetector);
+        Field(typeof(HeadPetting), "pettingDetector").SetValue(headPetting, pettingDetector);
         Field(typeof(HeadPetting), "contactDetector").SetValue(headPetting, contactDetector);
         Field(typeof(HeadPetting), "hapticManager").SetValue(headPetting, haptics);
         Field(typeof(HeadPetting), "vibrationAPIClient").SetValue(headPetting, api);
+        Patting = false;
+        pettingDetector.PettingStarted += () => Patting = true;
+        pettingDetector.PettingEnded += (duration) => Patting = false;
         root.SetActive(true);
         yield return null;
     }
