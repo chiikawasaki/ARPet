@@ -264,6 +264,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9222311385374444970}
   - component: {fileID: 1677243859885152502}
+  - component: {fileID: 4045200999022143611}
   m_Layer: 0
   m_Name: HeadPoint
   m_TagString: Untagged
@@ -307,6 +308,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 0.09908855, z: 0.125485}
   m_Center: {x: 0, y: -0.053209245, z: -0.0280152}
+--- !u!114 &4045200999022143611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1505760908551157484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5894ec1a89814786b530c704ef59c7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetCollider: {fileID: 1677243859885152502}
 --- !u!1 &1960223588011920731
 GameObject:
   m_ObjectHideFlags: 0
@@ -709,11 +723,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61285023ddee4471ca11f9cf9555b216, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  headCollider: {fileID: 1677243859885152502}
   PetStartDelay: 0.5
   PetEndDelay: 1
   vibrationAPIClient: {fileID: 233046951757269340}
   hapticManager: {fileID: 1205031022271903705}
+  contactDetector: {fileID: 4045200999022143611}
 --- !u!114 &1205031022271903705
 MonoBehaviour:
   m_ObjectHideFlags: 0
