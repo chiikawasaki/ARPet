@@ -44,19 +44,20 @@ public class HeadPettingTests
     }
 
     private GameObject root;
-    private HeadPetting pet;
+    private HeadPetting headPetting;
     private RecordingHaptics haptics;
     private DelayedApi api;
     private HapticClip clip;
     private Collider left;
     private Collider right;
+    private ContactDetector contactDetector;
 
     private static FieldInfo Field(Type type, string name)
     {
         return type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
     }
 
-    private bool Patting => (bool)Field(typeof(HeadPetting), "_isPatting").GetValue(pet);
+    private bool Patting => (bool)Field(typeof(HeadPetting), "_isPatting").GetValue(headPetting);
 
     private Collider Finger(string name, Transform parent)
     {
@@ -71,6 +72,7 @@ public class HeadPettingTests
     {
         yield return new EnterPlayMode();
         root = new GameObject("PettingTest");
+        root.SetActive(false);
         left = Finger("LeftInteractions", root.transform);
         right = Finger("RightInteractions", root.transform);
         haptics = root.AddComponent<RecordingHaptics>();
@@ -78,10 +80,18 @@ public class HeadPettingTests
         Field(typeof(HapticManager), "defaultClip").SetValue(haptics, clip);
         api = root.AddComponent<DelayedApi>();
         api.useAI = false;
-        pet = root.AddComponent<HeadPetting>();
-        Field(typeof(HeadPetting), "headCollider").SetValue(pet, root.AddComponent<BoxCollider>());
-        Field(typeof(HeadPetting), "hapticManager").SetValue(pet, haptics);
-        Field(typeof(HeadPetting), "vibrationAPIClient").SetValue(pet, api);
+        var head = new GameObject("HeadPoint");
+        // headをrootの子にする
+        head.transform.SetParent(root.transform);
+        var headCollider = head.AddComponent<BoxCollider>();
+        // AddComponent -> ContactDetectorをアタッチ
+        contactDetector = head.AddComponent<ContactDetector>();
+        Field(typeof(ContactDetector), "targetCollider").SetValue(contactDetector, headCollider);
+        headPetting = root.AddComponent<HeadPetting>();
+        Field(typeof(HeadPetting), "contactDetector").SetValue(headPetting, contactDetector);
+        Field(typeof(HeadPetting), "hapticManager").SetValue(headPetting, haptics);
+        Field(typeof(HeadPetting), "vibrationAPIClient").SetValue(headPetting, api);
+        root.SetActive(true);
         yield return null;
     }
 
@@ -105,8 +115,8 @@ public class HeadPettingTests
         }
     }
 
-    private void Enter(Collider finger) => pet.SendMessage("OnTriggerEnter", finger);
-    private void Leave(Collider finger) => pet.SendMessage("OnTriggerExit", finger);
+    private void Enter(Collider finger) => contactDetector.SendMessage("OnTriggerEnter", finger);
+    private void Leave(Collider finger) => contactDetector.SendMessage("OnTriggerExit", finger);
 
     // 0.5秒の開始待ちが明けた時点で片手でも接触していれば撫で動作が始まる。
     [UnityTest]
